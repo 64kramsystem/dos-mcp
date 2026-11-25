@@ -63,7 +63,12 @@ def create_server(settings: Settings, client: QmpClient | None = None) -> MCPSer
 
     @server.tool()
     async def dosbox_break_on_next_exec(enabled: bool = True) -> dict[str, object]:
-        """Break GDB at the next DOS EXEC entry point."""
+        """Arm or clear a GDB stop at the next built-in DOS EXEC entry point.
+
+        Arming requires DOSBox-X's built-in DOS and an attached GDB client.
+        QMP status does not report the active DOS kernel. Its debugger activity
+        flag covers both GDB and DOSBox-X's interactive debugger.
+        """
 
         return await asyncio.to_thread(break_on_next_exec, qmp, enabled=enabled)
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reject arming `dosbox_break_on_next_exec` when QMP can rule out an attached GDB client and document its built-in DOS requirement.
+
 ## 0.2.0
 ### Changed
 

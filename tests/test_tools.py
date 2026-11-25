@@ -10,6 +10,7 @@ import pytest
 from dos_mcp.errors import QmpProtocolError, RequestError
 from dos_mcp.qmp import Command, QmpClient
 from dos_mcp.tools import (
+    break_on_next_exec,
     capture_screen,
     key_event,
     load_state,
@@ -58,6 +59,28 @@ class FakeClient:
 
 def client(fake: FakeClient) -> QmpClient:
     return cast(QmpClient, fake)
+
+
+def test_break_on_exec_requires_debugger_active_when_enabling() -> None:
+    fake = FakeClient(status_response={"debug": {"active": False}})
+    with pytest.raises(RequestError, match="attached GDB client"):
+        break_on_next_exec(client(fake), enabled=True)
+    assert fake.calls == [("query-status", None)]
+
+
+def test_break_on_exec_enables_with_active_debugger() -> None:
+    fake = FakeClient({"enabled": True}, {"debug": {"active": True}})
+    assert break_on_next_exec(client(fake), enabled=True) == {"enabled": True}
+    assert fake.calls == [
+        ("query-status", None),
+        ("debug-break-on-exec", {"enabled": True}),
+    ]
+
+
+def test_break_on_exec_disables_without_debugger() -> None:
+    fake = FakeClient({"enabled": False}, {"debug": {"active": False}})
+    assert break_on_next_exec(client(fake), enabled=False) == {"enabled": False}
+    assert fake.calls == [("debug-break-on-exec", {"enabled": False})]
 
 
 def test_type_text_maps_shift_and_enter() -> None:

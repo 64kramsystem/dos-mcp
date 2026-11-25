@@ -190,10 +190,15 @@ def swap_floppy(client: QmpClient, *, drive: int) -> dict[str, object]:
 
 
 def break_on_next_exec(client: QmpClient, *, enabled: bool) -> dict[str, object]:
-    return _object(
-        client.execute("debug-break-on-exec", {"enabled": enabled}),
-        "debug-break-on-exec",
-    )
+    with client.session() as session:
+        if enabled:
+            debug = status(session).get("debug")
+            if isinstance(debug, dict) and debug.get("active") is False:
+                raise RequestError("break on EXEC requires an attached GDB client")
+        return _object(
+            session.execute("debug-break-on-exec", {"enabled": enabled}),
+            "debug-break-on-exec",
+        )
 
 
 def send_keys(client: QmpClient, keys: Sequence[str]) -> dict[str, object]:
