@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+## 0.2.1
 - Reject arming `dosbox_break_on_next_exec` when QMP can rule out an attached GDB client and document its built-in DOS requirement.
 - Document that `dosbox_pause` suspends GDB communication until the emulator resumes.
 
