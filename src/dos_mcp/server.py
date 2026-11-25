@@ -39,7 +39,11 @@ def create_server(settings: Settings, client: QmpClient | None = None) -> MCPSer
 
     @server.tool()
     async def dosbox_pause() -> dict[str, object]:
-        """Pause DOSBox-X execution."""
+        """Pause DOSBox-X execution through QMP.
+
+        The GDB stub is unresponsive during a QMP pause. Call dosbox_resume
+        before using GDB.
+        """
 
         return await asyncio.to_thread(pause, qmp)
 

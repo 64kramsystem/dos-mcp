@@ -23,8 +23,8 @@ ASCII paths, and saves do not replace an existing file unless `overwrite=true`.
 
 Input, reset, state, and capture operations require running execution. QMP
 memory reads default to requiring a paused emulator because a running read can
-be torn; `allow_running=true` opts into that explicitly. QMP pause can be
-resumed through `dosbox_resume`; a GDB stop must be continued through GDB.
+be torn; `allow_running=true` opts into that explicitly.
+The GDB stub is unresponsive during a QMP pause. Call `dosbox_resume` before using GDB. Continue GDB stops through GDB.
 DOSBox-X zero-fills unreadable physical addresses, so an unmapped byte cannot be
 distinguished from a real zero through this QMP interface.
 `dosbox_swap_floppy` advances the pre-mounted image list for A: or B: without
