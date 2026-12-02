@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+## 0.3.0
 - Add dosbox_read_text_screen, returning the current text-mode screen as lines with cursor and mode.
 
 ## 0.2.1
