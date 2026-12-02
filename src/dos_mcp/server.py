@@ -15,6 +15,7 @@ from .tools import (
     load_state,
     pause,
     read_memory,
+    read_text_screen,
     reset,
     resume,
     save_state,
@@ -117,6 +118,12 @@ def create_server(settings: Settings, client: QmpClient | None = None) -> MCPSer
             overwrite=overwrite,
             allow_running=allow_running,
         )
+
+    @server.tool()
+    async def dosbox_read_text_screen() -> dict[str, object]:
+        """Read the current text-mode screen as lines; works while the guest runs."""
+
+        return await asyncio.to_thread(read_text_screen, qmp)
 
     @server.tool()
     async def dosbox_capture_screen() -> Image:

@@ -329,6 +329,61 @@ def read_memory(
     }
 
 
+def read_text_screen(client: QmpClient) -> dict[str, object]:
+    def memdump(session: QmpSession, address: int, size: int) -> bytes:
+        response = _object(session.execute("memdump", {"address": address, "size": size}), "memdump")
+        encoded = response.get("data")
+        if not isinstance(encoded, str):
+            raise QmpProtocolError("memdump response is missing base64 data")
+        data = _decode_base64(encoded, "memdump")
+        if len(data) != size:
+            raise QmpProtocolError(
+                f"memdump returned {len(data)} bytes instead of the requested {size}"
+            )
+        return data
+
+    with client.session() as session:
+        state = status(session)
+        consistent = state.get("running") is not True
+        bios = memdump(session, 0x449, 0x3C)
+
+        def off(address: int) -> int:
+            return address - 0x449
+
+        mode = bios[off(0x449)]
+        columns = int.from_bytes(bios[off(0x44A):off(0x44C)], "little")
+        page_start = int.from_bytes(bios[off(0x44E):off(0x450)], "little")
+        page = bios[off(0x462)]
+        rows = bios[off(0x484)] + 1 if bios[off(0x484)] else 25
+        if mode not in {0, 1, 2, 3, 7}:
+            raise RequestError(f"video mode 0x{mode:02x} is not a text mode; dosbox_capture_screen returns an image")
+        if not (1 <= columns <= 132 and 1 <= rows <= 60 and page <= 7):
+            raise RequestError("BIOS reports an invalid text screen geometry")
+
+        cursor = {"row": bios[off(0x451) + 2 * page], "column": bios[off(0x450) + 2 * page]}
+        address = (0xB0000 if mode == 7 else 0xB8000) + page_start
+        size = columns * rows * 2
+        screen = b"".join(
+            memdump(session, address + offset, min(MAX_INLINE_MEMORY_READ, size - offset))
+            for offset in range(0, size, MAX_INLINE_MEMORY_READ)
+        )
+
+    lines = []
+    row_size = columns * 2
+    for start in range(0, size, row_size):
+        text = screen[start:start + row_size:2].decode("cp437")
+        lines.append("".join(ch if ord(ch) >= 0x20 and ord(ch) != 0x7F else " " for ch in text).rstrip())
+    return {
+        "mode": mode,
+        "columns": columns,
+        "rows": rows,
+        "page": page,
+        "cursor": cursor,
+        "lines": lines,
+        "consistent": consistent,
+    }
+
+
 def capture_screen(client: QmpClient) -> bytes:
     with client.session() as session:
         _require_running(session, "screen capture")

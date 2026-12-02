@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add dosbox_read_text_screen, returning the current text-mode screen as lines with cursor and mode.
+
 ## 0.2.1
 - Reject arming `dosbox_break_on_next_exec` when QMP can rule out an attached GDB client and document its built-in DOS requirement.
 - Document that `dosbox_pause` suspends GDB communication until the emulator resumes.

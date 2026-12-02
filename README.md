@@ -10,8 +10,10 @@ paced keyboard input, bounded memory reads, screenshots, and snapshots.
 - `dosbox_swap_floppy`
 - `dosbox_send_keys`, `dosbox_key_event`, and `dosbox_type_text`
 - `dosbox_break_on_next_exec`
-- `dosbox_read_memory` and `dosbox_capture_screen`
+- `dosbox_read_memory`, `dosbox_read_text_screen` and `dosbox_capture_screen`
 - `dosbox_save_state` and `dosbox_load_state`
+
+`dosbox_read_text_screen` decodes the BIOS text page as CP437 lines with the cursor position; it does not require pausing.
 
 Inline memory responses are capped at 4 KiB and returned as hex. Reads up to
 64 KiB can instead be written to an absolute `output_path`. Typed text is paced

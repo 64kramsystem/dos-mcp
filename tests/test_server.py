@@ -34,7 +34,7 @@ def test_current_protocol_lists_tools_and_returns_status_and_image():
     async def run():
         async with Client(server, mode="2026-07-28") as client:
             listing = await client.list_tools()
-            assert len(listing.tools) == 13
+            assert len(listing.tools) == 14
             assert "dosbox_capture_screen" in {tool.name for tool in listing.tools}
             status = await client.call_tool("dosbox_status", {})
             assert not status.is_error
