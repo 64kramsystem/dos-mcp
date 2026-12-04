@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+## 0.3.1
 - Accept Enter and Return, case-insensitively, as aliases for the `ret` key in keyboard tools.
 
 ## 0.3.0
