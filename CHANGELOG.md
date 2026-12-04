@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Accept Enter and Return, case-insensitively, as aliases for the `ret` key in keyboard tools.
+
 ## 0.3.0
 - Add dosbox_read_text_screen, returning the current text-mode screen as lines with cursor and mode.
 

@@ -79,13 +79,13 @@ def create_server(settings: Settings, client: QmpClient | None = None) -> MCPSer
 
     @server.tool()
     async def dosbox_send_keys(keys: list[str]) -> dict[str, object]:
-        """Tap one simultaneous chord of DOSBox-X QKeyCode names."""
+        """Tap a chord of QKeyCode names. Enter and Return are case-insensitive aliases for ret."""
 
         return await asyncio.to_thread(send_keys, qmp, keys)
 
     @server.tool()
     async def dosbox_key_event(key: str, down: bool) -> dict[str, object]:
-        """Press or release one DOSBox-X QKeyCode key."""
+        """Press or release a QKeyCode key. Enter and Return are case-insensitive aliases for ret."""
 
         return await asyncio.to_thread(key_event, qmp, key, down=down)
 

@@ -201,13 +201,19 @@ def break_on_next_exec(client: QmpClient, *, enabled: bool) -> dict[str, object]
         )
 
 
+def _key_code(key: str) -> str:
+    if key.lower() in {"enter", "return"}:
+        return "ret"
+    if key not in QKEY_CODES:
+        raise RequestError(f"unsupported qcode: {key}")
+    return key
+
+
 def send_keys(client: QmpClient, keys: Sequence[str]) -> dict[str, object]:
     key_list = list(keys)
     if not key_list or len(key_list) > MAX_KEY_CHORD:
         raise RequestError(f"keys must contain 1 to {MAX_KEY_CHORD} qcodes")
-    unknown = [key for key in key_list if key not in QKEY_CODES]
-    if unknown:
-        raise RequestError(f"unsupported qcode: {unknown[0]}")
+    key_list = [_key_code(key) for key in key_list]
     with client.session() as session:
         _require_running(session, "keyboard input")
         session.execute("send-key", {"keys": _qmp_keys(key_list)})
@@ -215,8 +221,7 @@ def send_keys(client: QmpClient, keys: Sequence[str]) -> dict[str, object]:
 
 
 def key_event(client: QmpClient, key: str, *, down: bool) -> dict[str, object]:
-    if key not in QKEY_CODES:
-        raise RequestError(f"unsupported qcode: {key}")
+    key = _key_code(key)
     with client.session() as session:
         _require_running(session, "keyboard input")
         session.execute(
