@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Expose the memory read, typed text, key chord, and floppy drive limits in the MCP tool definitions.
+
 ## 0.3.1
 - Accept Enter and Return, case-insensitively, as aliases for the `ret` key in keyboard tools.
 

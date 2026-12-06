@@ -13,6 +13,7 @@ from .qmp import Command, QmpClient, QmpSession
 
 QmpExecutor = QmpClient | QmpSession
 
+MAX_MEMORY_ADDRESS = 0x7FFF_FFFF
 MAX_MEMORY_READ = 64 * 1024
 MAX_INLINE_MEMORY_READ = 4 * 1024
 MAX_TYPED_TEXT = 128
@@ -275,11 +276,11 @@ def read_memory(
     overwrite: bool = False,
     allow_running: bool = False,
 ) -> dict[str, object]:
-    if address < 0 or address > 0x7FFFFFFF:
+    if address < 0 or address > MAX_MEMORY_ADDRESS:
         raise RequestError("address must be between 0 and 0x7fffffff")
     if size <= 0 or size > MAX_MEMORY_READ:
         raise RequestError(f"size must be between 1 and {MAX_MEMORY_READ}")
-    if address + size > 0x8000_0000:
+    if address + size > MAX_MEMORY_ADDRESS + 1:
         raise RequestError("memory range exceeds DOSBox-X's QMP address range")
     arguments: dict[str, object] = {"address": address, "size": size}
     destination: Path | None = None

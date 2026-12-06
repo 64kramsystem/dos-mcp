@@ -3,12 +3,19 @@
 from __future__ import annotations
 
 import asyncio
+from typing import Annotated
 
 from mcp.server.mcpserver import Image, MCPServer
+from pydantic import Field
 
 from .config import Settings
 from .qmp import QmpClient
 from .tools import (
+    MAX_INLINE_MEMORY_READ,
+    MAX_KEY_CHORD,
+    MAX_MEMORY_ADDRESS,
+    MAX_MEMORY_READ,
+    MAX_TYPED_TEXT,
     break_on_next_exec,
     capture_screen,
     key_event,
@@ -61,7 +68,9 @@ def create_server(settings: Settings, client: QmpClient | None = None) -> MCPSer
         return await asyncio.to_thread(reset, qmp, dos_only=dos_only)
 
     @server.tool()
-    async def dosbox_swap_floppy(drive: int = 0) -> dict[str, object]:
+    async def dosbox_swap_floppy(
+        drive: Annotated[int, Field(ge=0, le=1)] = 0,
+    ) -> dict[str, object]:
         """Advance the mounted floppy image in A: (0) or B: (1)."""
 
         return await asyncio.to_thread(swap_floppy, qmp, drive=drive)
@@ -78,7 +87,9 @@ def create_server(settings: Settings, client: QmpClient | None = None) -> MCPSer
         return await asyncio.to_thread(break_on_next_exec, qmp, enabled=enabled)
 
     @server.tool()
-    async def dosbox_send_keys(keys: list[str]) -> dict[str, object]:
+    async def dosbox_send_keys(
+        keys: Annotated[list[str], Field(min_length=1, max_length=MAX_KEY_CHORD)],
+    ) -> dict[str, object]:
         """Tap a chord of QKeyCode names.
 
         Enter and Return are case-insensitive aliases for ret.
@@ -97,23 +108,39 @@ def create_server(settings: Settings, client: QmpClient | None = None) -> MCPSer
 
     @server.tool()
     async def dosbox_type_text(
-        text: str, press_enter: bool = False
+        text: Annotated[
+            str,
+            Field(
+                description=f"Up to {MAX_TYPED_TEXT} characters "
+                "after newline normalization."
+            ),
+        ],
+        press_enter: bool = False,
     ) -> dict[str, object]:
         """Type paced US-ASCII text while the guest actively consumes input."""
 
-        return await asyncio.to_thread(
-            type_text, qmp, text, press_enter=press_enter
-        )
+        return await asyncio.to_thread(type_text, qmp, text, press_enter=press_enter)
 
     @server.tool()
     async def dosbox_read_memory(
-        address: int,
-        size: int,
+        address: Annotated[int, Field(ge=0, le=MAX_MEMORY_ADDRESS)],
+        size: Annotated[
+            int,
+            Field(
+                ge=1,
+                le=MAX_MEMORY_READ,
+                description=f"Inline reads allow up to {MAX_INLINE_MEMORY_READ} bytes. "
+                "Larger reads require output_path.",
+            ),
+        ],
         output_path: str | None = None,
         overwrite: bool = False,
         allow_running: bool = False,
     ) -> dict[str, object]:
-        """Read physical memory; unmapped bytes are indistinguishable from zero."""
+        """Read physical memory within the QMP address range.
+
+        Unmapped bytes are indistinguishable from zero.
+        """
 
         return await asyncio.to_thread(
             read_memory,
