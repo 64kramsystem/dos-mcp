@@ -294,11 +294,10 @@ def read_memory(
         )
     with client.session() as session:
         state = status(session)
-        consistent = state.get("running") is not True
-        if not consistent and not allow_running:
+        if state.get("running") is True and not allow_running:
             raise RequestError(
-                "memory can change during the read; pause DOSBox-X or pass "
-                "allow_running=true"
+                "memory reads require paused execution by default; pause DOSBox-X "
+                "or pass allow_running=true"
             )
         response = _object(session.execute("memdump", arguments), "memdump")
     if destination is not None:
@@ -315,7 +314,7 @@ def read_memory(
             "size": size,
             "sha256": hashlib.sha256(data).hexdigest(),
             "file": str(destination),
-            "consistent": consistent,
+            "consistent": True,
         }
 
     encoded = response.get("data")
@@ -331,7 +330,7 @@ def read_memory(
         "size": size,
         "sha256": hashlib.sha256(data).hexdigest(),
         "data_hex": data.hex(),
-        "consistent": consistent,
+        "consistent": True,
     }
 
 
@@ -351,8 +350,6 @@ def read_text_screen(client: QmpClient) -> dict[str, object]:
         return data
 
     with client.session() as session:
-        state = status(session)
-        consistent = state.get("running") is not True
         bios = memdump(session, 0x449, 0x3C)
 
         def off(address: int) -> int:
@@ -377,12 +374,9 @@ def read_text_screen(client: QmpClient) -> dict[str, object]:
         }
         address = (0xB0000 if mode == 7 else 0xB8000) + page_start
         size = columns * rows * 2
-        screen = b"".join(
-            memdump(
-                session, address + offset, min(MAX_INLINE_MEMORY_READ, size - offset)
-            )
-            for offset in range(0, size, MAX_INLINE_MEMORY_READ)
-        )
+        # One QMP dump runs entirely on the emulation thread, even while running.
+        screen = memdump(session, address, size)
+        consistent = bios == memdump(session, 0x449, 0x3C)
 
     lines = []
     row_size = columns * 2

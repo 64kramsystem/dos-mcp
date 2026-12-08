@@ -24,8 +24,11 @@ is sent; a busy program can silently lose input. State paths must be absolute
 ASCII paths, and saves do not replace an existing file unless `overwrite=true`.
 
 Input, reset, state, and capture operations require running execution. QMP
-memory reads default to requiring a paused emulator because a running read can
-be torn; `allow_running=true` opts into that explicitly.
+memory reads default to requiring a paused emulator; `allow_running=true` permits
+a running read. Each QMP memory dump runs on the emulation thread and captures a
+consistent snapshot, though the guest can change memory before or after it.
+Text-screen reads compare BIOS metadata around a single screen dump; changes that
+revert between the metadata reads cannot be detected.
 The GDB stub is unresponsive during a QMP pause. Call `dosbox_resume` before using GDB. Continue GDB stops through GDB.
 DOSBox-X zero-fills unreadable physical addresses, so an unmapped byte cannot be
 distinguished from a real zero through this QMP interface.

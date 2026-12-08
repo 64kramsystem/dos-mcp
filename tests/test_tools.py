@@ -16,6 +16,7 @@ from dos_mcp.tools import (
     load_state,
     pause,
     read_memory,
+    read_text_screen,
     resume,
     save_state,
     send_keys,
@@ -160,7 +161,7 @@ def test_read_memory_requires_pause_by_default() -> None:
         read_memory(client(fake), 0x100, 1)
 
     result = read_memory(client(fake), 0x100, 1, allow_running=True)
-    assert result["consistent"] is False
+    assert result["consistent"] is True
 
 
 def test_read_memory_rejects_server_integer_overflow() -> None:
@@ -307,3 +308,35 @@ def test_resume_reports_remaining_gdb_pause() -> None:
         "running": False,
         "already_running": False,
     }
+
+
+@pytest.mark.parametrize("metadata_changes", [False, True])
+def test_text_screen_checks_metadata_around_one_screen_dump(
+    metadata_changes: bool,
+) -> None:
+    bios = bytearray(0x3C)
+    bios[0] = 3
+    bios[1:3] = (80).to_bytes(2, "little")
+    bios[-1] = 24
+    changed_bios = bytearray(bios)
+    if metadata_changes:
+        changed_bios[0x450 - 0x449] = 1
+
+    class ScreenClient(FakeClient):
+        def execute(
+            self, command: str, arguments: dict[str, object] | None = None
+        ) -> object:
+            self.calls.append((command, arguments))
+            assert command == "memdump" and arguments is not None
+            if arguments["address"] == 0x449:
+                data = bios if len(self.calls) == 1 else changed_bios
+            else:
+                assert arguments == {"address": 0xB8000, "size": 4000}
+                data = b"A\x07" * 2000
+            return {"data": base64.b64encode(data).decode()}
+
+    fake = ScreenClient()
+    result = read_text_screen(client(fake))
+    assert result["consistent"] is not metadata_changes
+    assert result["lines"] == ["A" * 80] * 25
+    assert len(fake.calls) == 3

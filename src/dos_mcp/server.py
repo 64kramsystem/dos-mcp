@@ -139,6 +139,7 @@ def create_server(settings: Settings, client: QmpClient | None = None) -> MCPSer
     ) -> dict[str, object]:
         """Read physical memory within the QMP address range.
 
+        Each dump is read on the emulation thread and is consistent while running.
         Unmapped bytes are indistinguishable from zero.
         """
 
@@ -154,7 +155,11 @@ def create_server(settings: Settings, client: QmpClient | None = None) -> MCPSer
 
     @server.tool()
     async def dosbox_read_text_screen() -> dict[str, object]:
-        """Read the current text-mode screen as lines; works while the guest runs."""
+        """Read text-mode lines while running.
+
+        Consistency indicates whether BIOS metadata matched before and after the
+        atomic screen dump; changes that revert between reads cannot be detected.
+        """
 
         return await asyncio.to_thread(read_text_screen, qmp)
 
