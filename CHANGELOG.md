@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+## 0.3.2
 - Report running memory dumps as consistent and detect BIOS metadata changes around atomic text-screen dumps.
 
 - Expose the memory read, typed text, key chord, and floppy drive limits in the MCP tool definitions.
